@@ -57,6 +57,7 @@ expression: json
   ],
   "meta": {
     "next_page": "?crate=foo&per_page=5&seek=MTA",
+    "provider_enabled": false,
     "total": 15
   }
 }

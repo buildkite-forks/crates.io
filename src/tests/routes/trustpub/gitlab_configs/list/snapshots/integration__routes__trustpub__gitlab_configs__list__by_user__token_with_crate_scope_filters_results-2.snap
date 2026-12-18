@@ -17,6 +17,7 @@ expression: response.json()
   ],
   "meta": {
     "next_page": null,
+    "provider_enabled": false,
     "total": 1
   }
 }

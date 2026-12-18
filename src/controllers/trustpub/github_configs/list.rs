@@ -18,6 +18,7 @@ use crates_io_database::models::OwnerKind;
 use crates_io_database::models::token::EndpointScope;
 use crates_io_database::models::trustpub::GitHubConfig;
 use crates_io_database::schema::{crate_owners, crates, trustpub_configs_github};
+use crates_io_trustpub::github::GITHUB_ISSUER_URL;
 use diesel::dsl::{exists, select};
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
@@ -102,7 +103,7 @@ async fn list_by_crate(
         return Err(bad_request("You are not an owner of this crate"));
     }
 
-    paginated_response(&mut conn, &[krate.id], &parts).await
+    paginated_response(&ctx, &mut conn, &[krate.id], &parts).await
 }
 
 async fn list_by_user(
@@ -150,10 +151,11 @@ async fn list_by_user(
 
     let crate_ids: Vec<i32> = owned_crates.iter().map(|(id, _)| *id).collect();
 
-    paginated_response(&mut conn, &crate_ids, &parts).await
+    paginated_response(&ctx, &mut conn, &crate_ids, &parts).await
 }
 
 async fn paginated_response(
+    ctx: &ServerContext,
     conn: &mut diesel_async::AsyncPgConnection,
     crate_ids: &[i32],
     parts: &Parts,
@@ -169,7 +171,11 @@ async fn paginated_response(
 
     Ok(Json(GitHubConfigListResponse {
         github_configs,
-        meta: GitHubConfigListMeta { total, next_page },
+        meta: GitHubConfigListMeta {
+            total,
+            next_page,
+            provider_enabled: ctx.oidc_key_stores.contains_key(GITHUB_ISSUER_URL),
+        },
     }))
 }
 

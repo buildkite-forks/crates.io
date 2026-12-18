@@ -89,7 +89,7 @@ async fn test_user_with_no_configs() -> anyhow::Result<()> {
         .get_with_query::<()>(URL, &format!("user_id={}", user.id))
         .await;
     assert_snapshot!(response.status(), @"200 OK");
-    assert_snapshot!(response.text(), @r#"{"github_configs":[],"meta":{"total":0,"next_page":null}}"#);
+    assert_snapshot!(response.text(), @r#"{"github_configs":[],"meta":{"total":0,"next_page":null,"provider_enabled":false}}"#);
 
     Ok(())
 }

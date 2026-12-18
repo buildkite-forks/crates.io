@@ -5046,6 +5046,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         buildkite_configs: components["schemas"]["BuildkiteConfig"][];
+                        /** @description Saved configurations remain visible when the registry disables exchanges. */
+                        meta: {
+                            next_page: string | null;
+                            provider_enabled: boolean;
+                            total: number;
+                        };
                     };
                 };
             };
@@ -5202,6 +5208,8 @@ export interface operations {
                              * @example ?seek=abc123
                              */
                             next_page: string | null;
+                            /** @description Whether the registry accepts GitHub token exchanges. */
+                            provider_enabled: boolean;
                             /**
                              * Format: int64
                              * @description The total number of GitHub configs belonging to the crate.
@@ -5376,6 +5384,8 @@ export interface operations {
                              * @example ?seek=abc123
                              */
                             next_page: string | null;
+                            /** @description Whether the registry accepts GitLab token exchanges. */
+                            provider_enabled: boolean;
                             /**
                              * Format: int64
                              * @description The total number of GitLab configs belonging to the crate.

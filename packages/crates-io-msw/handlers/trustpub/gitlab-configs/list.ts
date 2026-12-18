@@ -31,6 +31,6 @@ export default http.get('/api/v1/trusted_publishing/gitlab_configs', ({ query, r
 
   return response(200).json({
     gitlab_configs: configs.map(config => serializeGitLabConfig(config)),
-    meta: { total: configs.length, next_page: null },
+    meta: { total: configs.length, next_page: null, provider_enabled: true },
   });
 });

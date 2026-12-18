@@ -57,6 +57,7 @@ expression: json
   ],
   "meta": {
     "next_page": "?user_id=1&per_page=5&seek=MTU",
+    "provider_enabled": false,
     "total": 15
   }
 }

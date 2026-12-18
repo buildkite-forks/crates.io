@@ -6,6 +6,7 @@ expression: json
   "gitlab_configs": [],
   "meta": {
     "next_page": null,
+    "provider_enabled": false,
     "total": 15
   }
 }

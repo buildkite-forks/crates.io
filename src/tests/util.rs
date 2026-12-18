@@ -43,6 +43,7 @@ use std::collections::HashMap;
 use std::net::SocketAddr;
 use tower::ServiceExt;
 
+pub mod buildkite;
 mod chaosproxy;
 pub mod github;
 pub mod insta;

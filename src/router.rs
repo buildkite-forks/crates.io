@@ -101,9 +101,9 @@ pub fn build_axum_router(ctx: ServerContext) -> Router<()> {
             trustpub::tokens::revoke::revoke_trustpub_token
         ))
         .routes(routes!(
-            trustpub::buildkite_configs::create_trustpub_buildkite_config,
-            trustpub::buildkite_configs::delete_trustpub_buildkite_config,
-            trustpub::buildkite_configs::list_trustpub_buildkite_configs,
+            trustpub::buildkite_configs::create::create_trustpub_buildkite_config,
+            trustpub::buildkite_configs::delete::delete_trustpub_buildkite_config,
+            trustpub::buildkite_configs::list::list_trustpub_buildkite_configs,
         ))
         .routes(routes!(
             trustpub::github_configs::create::create_trustpub_github_config,

@@ -6328,10 +6328,35 @@ expression: response.json()
                         "$ref": "#/components/schemas/BuildkiteConfig"
                       },
                       "type": "array"
+                    },
+                    "meta": {
+                      "description": "Saved configurations remain visible when the registry disables exchanges.",
+                      "properties": {
+                        "next_page": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "provider_enabled": {
+                          "type": "boolean"
+                        },
+                        "total": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "next_page",
+                        "provider_enabled"
+                      ],
+                      "type": "object"
                     }
                   },
                   "required": [
-                    "buildkite_configs"
+                    "buildkite_configs",
+                    "meta"
                   ],
                   "type": "object"
                 }
@@ -6582,6 +6607,10 @@ expression: response.json()
                             "null"
                           ]
                         },
+                        "provider_enabled": {
+                          "description": "Whether the registry accepts GitHub token exchanges.",
+                          "type": "boolean"
+                        },
                         "total": {
                           "description": "The total number of GitHub configs belonging to the crate.",
                           "example": 42,
@@ -6591,7 +6620,8 @@ expression: response.json()
                       },
                       "required": [
                         "total",
-                        "next_page"
+                        "next_page",
+                        "provider_enabled"
                       ],
                       "type": "object"
                     }
@@ -6878,6 +6908,10 @@ expression: response.json()
                             "null"
                           ]
                         },
+                        "provider_enabled": {
+                          "description": "Whether the registry accepts GitLab token exchanges.",
+                          "type": "boolean"
+                        },
                         "total": {
                           "description": "The total number of GitLab configs belonging to the crate.",
                           "example": 42,
@@ -6887,7 +6921,8 @@ expression: response.json()
                       },
                       "required": [
                         "total",
-                        "next_page"
+                        "next_page",
+                        "provider_enabled"
                       ],
                       "type": "object"
                     }

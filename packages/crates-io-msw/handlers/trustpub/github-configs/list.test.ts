@@ -63,6 +63,7 @@ test('happy path', async function () {
       ],
       "meta": {
         "next_page": null,
+        "provider_enabled": true,
         "total": 2,
       },
     }
@@ -89,6 +90,7 @@ test('happy path with no configs', async function () {
       "github_configs": [],
       "meta": {
         "next_page": null,
+        "provider_enabled": true,
         "total": 0,
       },
     }

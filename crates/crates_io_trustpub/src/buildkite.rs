@@ -9,6 +9,15 @@ use uuid::Uuid;
 /// Buildkite's hosted OIDC issuer, including for self-hosted agents.
 pub const BUILDKITE_ISSUER_URL: &str = "https://agent.buildkite.com";
 
+/// Buildkite reserves hyphenated UUIDs for generated step identifiers.
+pub fn valid_step_key(key: &str) -> bool {
+    (1..=100).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b':'))
+        && !(key.len() == 36 && Uuid::parse_str(key).is_ok())
+}
+
 /// Signed job identity. The customizable subject and reusable slugs are ignored.
 #[derive(Debug, serde::Deserialize)]
 pub struct BuildkiteClaims {
@@ -49,5 +58,33 @@ impl BuildkiteClaims {
             return Err(ErrorKind::InvalidToken.into());
         }
         Ok(claims)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::valid_step_key;
+
+    #[test]
+    fn step_key_boundaries() {
+        for key in [
+            "a",
+            "Release_1:linux-x86",
+            &"a".repeat(32),
+            &"z".repeat(36),
+            &"a".repeat(100),
+        ] {
+            assert!(valid_step_key(key), "{key:?}");
+        }
+        for key in [
+            "",
+            "release\n",
+            "é",
+            "a/b",
+            "0184990A-477B-4FA8-9968-496074483CEE",
+            &"a".repeat(101),
+        ] {
+            assert!(!valid_step_key(key), "{key:?}");
+        }
     }
 }

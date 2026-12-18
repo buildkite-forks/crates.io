@@ -35,4 +35,7 @@ pub struct GitHubConfigListMeta {
     /// Query string to the next page of results, if any.
     #[schema(required = true, example = "?seek=abc123")]
     pub next_page: Option<String>,
+
+    /// Whether the registry accepts GitHub token exchanges.
+    pub provider_enabled: bool,
 }
