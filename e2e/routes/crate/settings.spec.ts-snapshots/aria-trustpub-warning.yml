@@ -46,7 +46,7 @@
     - /url: /docs/trusted-publishing
   - link "Add":
     - /url: /crates/foo/settings/new-trusted-publisher
-  - text: Trusted publishing is required but no publishers are configured. Publishing to this crate is currently blocked.
+  - text: Trusted publishing is required but no publishers are configured. Publishing with new credentials is blocked. Add an available publisher or turn off this requirement.
   - table:
     - rowgroup:
       - row "Publisher Details Actions":

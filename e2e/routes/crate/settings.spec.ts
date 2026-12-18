@@ -367,7 +367,7 @@ test.describe('Route | crate.settings', { tag: '@routes' }, () => {
 
         await expect(page.locator('[data-test-trustpub-only-warning]')).toBeVisible();
         await expect(page.locator('[data-test-trustpub-only-warning]')).toHaveText(
-          'Trusted publishing is required but no publishers are configured. Publishing to this crate is currently blocked.',
+          'Trusted publishing is required but no publishers are configured. Publishing with new credentials is blocked. Add an available publisher or turn off this requirement.',
         );
 
         await percy.snapshot();
@@ -441,8 +441,7 @@ test.describe('Route | crate.settings', { tag: '@routes' }, () => {
         await expect(page.locator('[data-test-trustpub-only-checkbox] [data-test-checkbox]')).not.toBeChecked();
       });
 
-      test('a Buildkite grant counts until the owner removes it', async ({ msw, page }) => {
-        await prepare(msw);
+      function mockBuildkiteGrant(msw, enabled: boolean) {
         let grant = {
           id: 42,
           crate: 'foo',
@@ -451,13 +450,27 @@ test.describe('Route | crate.settings', { tag: '@routes' }, () => {
           step_key: 'release',
           created_at: '2026-01-01T00:00:00Z',
         };
+        let grants = [grant];
         msw.worker.use(
           http.get('/api/v1/trusted_publishing/buildkite_configs', ({ request }) => {
             let crate = new URL(request.url).searchParams.get('crate');
-            return HttpResponse.json({ buildkite_configs: crate === grant.crate ? [grant] : [] });
+            let configs = grants.filter(config => config.crate === crate);
+            return HttpResponse.json({
+              buildkite_configs: configs,
+              meta: { total: configs.length, next_page: null, provider_enabled: enabled },
+            });
           }),
-          http.delete('/api/v1/trusted_publishing/buildkite_configs/42', () => new HttpResponse(null, { status: 204 })),
+          http.delete(`/api/v1/trusted_publishing/buildkite_configs/${grant.id}`, () => {
+            grants = [];
+            return new HttpResponse(null, { status: 204 });
+          }),
         );
+        return grant;
+      }
+
+      test('a Buildkite grant counts until the owner removes it', async ({ msw, page }) => {
+        await prepare(msw);
+        let grant = mockBuildkiteGrant(msw, true);
 
         await page.goto('/crates/foo/settings');
         let row = page.locator('[data-test-buildkite-config="42"]');
@@ -471,10 +484,42 @@ test.describe('Route | crate.settings', { tag: '@routes' }, () => {
         await expect(checkbox).toBeChecked();
         await expect(page.locator('[data-test-trustpub-only-warning]')).not.toBeVisible();
         await expect(page.locator('[data-test-no-config]')).not.toBeVisible();
-        await row.getByRole('button', { name: 'Remove' }).click();
+        let remove = row.getByRole('button', { name: 'Remove' });
+        await expect(remove).toHaveAccessibleDescription(/remain valid until revoked or expired \(up to 30 minutes\)/);
+        await remove.click();
         await expect(row).not.toBeVisible();
         await expect(page.locator('[data-test-no-config]')).toBeVisible();
         await expect(page.locator('[data-test-trustpub-only-warning]')).toBeVisible();
+        await page.reload();
+        await expect(page.locator('[data-test-no-config]')).toBeVisible();
+      });
+
+      test('disabled Buildkite grants remain removable but cannot support trusted-only publishing', async ({
+        msw,
+        page,
+      }) => {
+        let { crate } = await prepare(msw);
+        mockBuildkiteGrant(msw, false);
+        await msw.db.trustpubGithubConfig.create({ crate });
+        await page.goto('/crates/foo/settings');
+        let row = page.locator('[data-test-buildkite-config]');
+        await expect(row).toContainText('Buildkite (disabled)');
+        let checkbox = page.locator('[data-test-trustpub-only-checkbox] [data-test-checkbox]');
+        await checkbox.check();
+        await expect(checkbox).toBeChecked();
+        let warning = page.locator('[data-test-trustpub-only-warning]');
+        await expect(warning).not.toBeVisible();
+        await page.locator('[data-test-github-config] [data-test-remove-config-button]').click();
+        await expect(warning).toContainText('disabled all configured providers');
+        await page.reload();
+        await expect(warning).toContainText('Publishing with new credentials is blocked');
+        await checkbox.uncheck();
+        await expect(checkbox).toBeDisabled();
+        await expect(warning).not.toBeVisible();
+        await row.getByRole('button', { name: 'Remove' }).click();
+        await expect(page.locator('[data-test-no-config]')).toBeVisible();
+        await page.reload();
+        await expect(page.locator('[data-test-no-config]')).toBeVisible();
       });
 
       test('visible when GitLab configs exist', async ({ msw, page }) => {

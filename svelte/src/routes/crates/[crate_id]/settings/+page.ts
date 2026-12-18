@@ -6,41 +6,24 @@ export async function load({ fetch, parent }) {
   let { crate, ownersPromise } = await parent();
 
   let client = createClient({ fetch });
-  let crateName = crate.name;
-
-  let [owners, githubConfigs, gitlabConfigs, buildkiteConfigs] = await Promise.all([
+  let params = { query: { crate: crate.name } };
+  let error = { message: 'Failed to load crate data' };
+  let [owners, github, gitlab, buildkite] = await Promise.all([
     ownersPromise,
-    loadGitHubConfigs(client, crateName),
-    loadGitLabConfigs(client, crateName),
-    loadBuildkiteConfigs(client, crateName),
+    loadApi(client.GET('/api/v1/trusted_publishing/github_configs', { params }), error),
+    loadApi(client.GET('/api/v1/trusted_publishing/gitlab_configs', { params }), error),
+    loadApi(client.GET('/api/v1/trusted_publishing/buildkite_configs', { params }), error),
   ]);
 
-  return { owners, githubConfigs, gitlabConfigs, buildkiteConfigs };
-}
-
-async function loadBuildkiteConfigs(client: ReturnType<typeof createClient>, crateName: string) {
-  let { buildkite_configs } = await loadApi(
-    client.GET('/api/v1/trusted_publishing/buildkite_configs', { params: { query: { crate: crateName } } }),
-    { message: 'Failed to load crate data' },
-  );
-
-  return buildkite_configs;
-}
-
-async function loadGitHubConfigs(client: ReturnType<typeof createClient>, crateName: string) {
-  let { github_configs } = await loadApi(
-    client.GET('/api/v1/trusted_publishing/github_configs', { params: { query: { crate: crateName } } }),
-    { message: 'Failed to load crate data' },
-  );
-
-  return github_configs;
-}
-
-async function loadGitLabConfigs(client: ReturnType<typeof createClient>, crateName: string) {
-  let { gitlab_configs } = await loadApi(
-    client.GET('/api/v1/trusted_publishing/gitlab_configs', { params: { query: { crate: crateName } } }),
-    { message: 'Failed to load crate data' },
-  );
-
-  return gitlab_configs;
+  return {
+    owners,
+    githubConfigs: github.github_configs,
+    gitlabConfigs: gitlab.gitlab_configs,
+    buildkiteConfigs: buildkite.buildkite_configs,
+    enabled: {
+      github: github.meta.provider_enabled,
+      gitlab: gitlab.meta.provider_enabled,
+      buildkite: buildkite.meta.provider_enabled,
+    },
+  };
 }

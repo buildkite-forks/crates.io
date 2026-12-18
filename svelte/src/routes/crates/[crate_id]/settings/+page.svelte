@@ -41,6 +41,11 @@
   let gitlabConfigs = $derived([...data.gitlabConfigs]);
   let buildkiteConfigs = $derived([...data.buildkiteConfigs]);
   let hasConfigs = $derived(githubConfigs.length + gitlabConfigs.length + buildkiteConfigs.length > 0);
+  let hasAvailablePublisher = $derived(
+    (data.enabled.github && githubConfigs.length !== 0) ||
+      (data.enabled.gitlab && gitlabConfigs.length !== 0) ||
+      (data.enabled.buildkite && buildkiteConfigs.length !== 0),
+  );
 
   let trustpubOnlyOverride = $state<boolean | undefined>();
   let trustpubOnly = $derived(trustpubOnlyOverride ?? data.crate.trustpub_only);
@@ -51,7 +56,7 @@
   // svelte-ignore state_referenced_locally
   let trustpubOnlyCheckboxWasVisible = hasConfigs || trustpubOnly;
   let showTrustpubOnlyCheckbox = $derived(hasConfigs || trustpubOnly || trustpubOnlyCheckboxWasVisible);
-  let showTrustpubOnlyWarning = $derived(trustpubOnly && !hasConfigs);
+  let showTrustpubOnlyWarning = $derived(trustpubOnly && !hasAvailablePublisher);
 
   function ownerHref(owner: Owner): string {
     return owner.kind === 'team'
@@ -306,15 +311,40 @@
   </div>
 </div>
 
+{#snippet removeButton(onclick: () => void)}
+  <td class="actions">
+    <button
+      type="button"
+      class="button button--small"
+      data-test-remove-config-button
+      aria-describedby="removal-note"
+      {onclick}
+    >
+      Remove
+    </button>
+  </td>
+{/snippet}
+
 {#if showTrustpubOnlyWarning}
   <div class="trustpub-only-warning">
     <Alert variant="warning" data-test-trustpub-only-warning>
-      Trusted publishing is required but no publishers are configured. Publishing to this crate is currently blocked.
+      {#if hasConfigs}
+        Trusted publishing is required, but the registry has disabled all configured providers.
+      {:else}
+        Trusted publishing is required but no publishers are configured.
+      {/if}
+      Publishing with new credentials is blocked. Add an available publisher or turn off this requirement.
     </Alert>
   </div>
 {/if}
 
 <Panel>
+  {#if hasConfigs}
+    <div id="removal-note">
+      Removing a publisher stops new token exchanges. Issued tokens remain valid until revoked or expired (up to 30
+      minutes).
+    </div>
+  {/if}
   <table class="trustpub-table" data-test-trusted-publishing>
     <thead>
       <tr>
@@ -326,7 +356,7 @@
     <tbody>
       {#each githubConfigs as config (config.id)}
         <tr data-test-github-config={config.id}>
-          <td>GitHub</td>
+          <td>GitHub{data.enabled.github ? '' : ' (disabled)'}</td>
           <td class="details">
             <strong>Repository:</strong>
             <a
@@ -360,22 +390,13 @@
               <strong>Environment:</strong> {config.environment}
             {/if}
           </td>
-          <td class="actions">
-            <button
-              type="button"
-              class="button button--small"
-              data-test-remove-config-button
-              onclick={() => removeConfig(config, 'github')}
-            >
-              Remove
-            </button>
-          </td>
+          {@render removeButton(() => removeConfig(config, 'github'))}
         </tr>
       {/each}
 
       {#each gitlabConfigs as config (config.id)}
         <tr data-test-gitlab-config={config.id}>
-          <td>GitLab</td>
+          <td>GitLab{data.enabled.gitlab ? '' : ' (disabled)'}</td>
           <td class="details">
             <strong>Repository:</strong>
             <a href="https://gitlab.com/{config.namespace}/{config.project}" target="_blank" rel="noopener noreferrer">
@@ -410,22 +431,13 @@
               <strong>Environment:</strong> {config.environment}
             {/if}
           </td>
-          <td class="actions">
-            <button
-              type="button"
-              class="button button--small"
-              data-test-remove-config-button
-              onclick={() => removeConfig(config, 'gitlab')}
-            >
-              Remove
-            </button>
-          </td>
+          {@render removeButton(() => removeConfig(config, 'gitlab'))}
         </tr>
       {/each}
 
       {#each buildkiteConfigs as config (config.id)}
         <tr data-test-buildkite-config={config.id}>
-          <td>Buildkite</td>
+          <td>Buildkite{data.enabled.buildkite ? '' : ' (disabled)'}</td>
           <td class="details buildkite-details">
             <strong>Organization ID:</strong>
             {config.organization_id}<br />
@@ -434,16 +446,7 @@
             <strong>Step key:</strong>
             {config.step_key}
           </td>
-          <td class="actions">
-            <button
-              type="button"
-              class="button button--small"
-              data-test-remove-config-button
-              onclick={() => removeConfig(config, 'buildkite')}
-            >
-              Remove
-            </button>
-          </td>
+          {@render removeButton(() => removeConfig(config, 'buildkite'))}
         </tr>
       {/each}
 
@@ -461,13 +464,23 @@
         {#if trustpubOnlyLoading}
           <LoadingSpinner />
         {:else}
-          <input type="checkbox" checked={trustpubOnly} data-test-checkbox onchange={toggleTrustpubOnly} />
+          <input
+            type="checkbox"
+            checked={trustpubOnly}
+            disabled={!trustpubOnly && !hasAvailablePublisher}
+            data-test-checkbox
+            onchange={toggleTrustpubOnly}
+          />
         {/if}
       </div>
       <div class="label">Require trusted publishing for all new versions</div>
       <div class="note">
-        When enabled, new versions can only be published through configured trusted publishers. Publishing with API
-        tokens will be rejected.
+        {#if !trustpubOnly && !hasAvailablePublisher}
+          Configure a publisher that the registry has enabled before requiring trusted publishing.
+        {:else}
+          When enabled, new versions can only be published through configured trusted publishers. Publishing with API
+          tokens will be rejected.
+        {/if}
       </div>
     </label>
   {/if}
@@ -527,6 +540,12 @@
   .email-column {
     width: 25%;
     color: var(--main-color-light);
+  }
+
+  #removal-note {
+    padding: var(--space-s) var(--space-m);
+    font-size: 0.9em;
+    border-bottom: 1px solid var(--divider-color-muted);
   }
 
   .trustpub-table {
