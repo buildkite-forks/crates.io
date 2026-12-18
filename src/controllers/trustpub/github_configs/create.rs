@@ -141,6 +141,7 @@ pub async fn create_trustpub_github_config(
         let saved_config = ConfigType::GitHub(&saved_config);
 
         let context = ConfigCreatedEmail {
+            domain: &ctx.emails.domain,
             recipient,
             auth_user,
             krate: &krate,

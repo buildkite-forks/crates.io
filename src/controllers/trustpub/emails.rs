@@ -13,6 +13,8 @@ pub enum ConfigType<'a> {
 
 #[derive(serde::Serialize)]
 pub struct ConfigCreatedEmail<'a> {
+    /// Registry hosting the crate's Settings page.
+    pub domain: &'a str,
     /// The Crates.io username of the email recipient.
     pub recipient: &'a str,
     /// The user who created the trusted publishing configuration.
@@ -102,8 +104,32 @@ mod tests {
     }
 
     #[test]
+    fn test_config_created_email_buildkite() {
+        let config = BuildkiteConfig {
+            id: 1,
+            created_at: Timestamp::now(),
+            crate_id: 1,
+            organization_id: uuid::Uuid::from_u128(1),
+            pipeline_id: uuid::Uuid::from_u128(2),
+            step_key: "release".into(),
+        };
+        let email = ConfigCreatedEmail {
+            domain: "registry.example.com",
+            recipient: "octocat",
+            auth_user: &test_user(),
+            krate: &test_crate(),
+            saved_config: ConfigType::Buildkite(&config),
+        };
+        let rendered = assert_ok!(email.render());
+        let url = "https://registry.example.com/crates/my-crate/settings";
+        assert!(rendered.body_text.contains(url));
+        assert!(rendered.body_html.contains(&format!("href=\"{url}\"")));
+    }
+
+    #[test]
     fn test_config_created_email() {
         let email = ConfigCreatedEmail {
+            domain: "crates.io",
             recipient: "octocat",
             auth_user: &test_user(),
             krate: &test_crate(),
@@ -118,6 +144,7 @@ mod tests {
     #[test]
     fn test_config_created_email_with_environment() {
         let email = ConfigCreatedEmail {
+            domain: "crates.io",
             recipient: "octocat",
             auth_user: &test_user(),
             krate: &test_crate(),
@@ -132,6 +159,7 @@ mod tests {
     #[test]
     fn test_config_created_email_different_recipient() {
         let email = ConfigCreatedEmail {
+            domain: "crates.io",
             recipient: "team-member",
             auth_user: &test_user(),
             krate: &test_crate(),
@@ -146,6 +174,7 @@ mod tests {
     #[test]
     fn test_config_created_email_gitlab() {
         let email = ConfigCreatedEmail {
+            domain: "crates.io",
             recipient: "octocat",
             auth_user: &test_user(),
             krate: &test_crate(),
@@ -160,6 +189,7 @@ mod tests {
     #[test]
     fn test_config_created_email_gitlab_with_environment() {
         let email = ConfigCreatedEmail {
+            domain: "crates.io",
             recipient: "octocat",
             auth_user: &test_user(),
             krate: &test_crate(),

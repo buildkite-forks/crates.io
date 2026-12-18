@@ -76,6 +76,7 @@ pub async fn create_trustpub_buildkite_config(
         .await?;
     for (recipient, address) in recipients {
         let email = ConfigCreatedEmail {
+            domain: &ctx.emails.domain,
             recipient: &recipient,
             auth_user: auth.user(),
             krate: &krate,

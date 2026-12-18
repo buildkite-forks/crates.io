@@ -111,6 +111,7 @@ pub async fn create_trustpub_gitlab_config(
         let saved_config = ConfigType::GitLab(&saved_config);
 
         let context = ConfigCreatedEmail {
+            domain: &ctx.emails.domain,
             recipient,
             auth_user,
             krate: &krate,
