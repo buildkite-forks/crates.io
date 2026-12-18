@@ -441,6 +441,42 @@ test.describe('Route | crate.settings', { tag: '@routes' }, () => {
         await expect(page.locator('[data-test-trustpub-only-checkbox] [data-test-checkbox]')).not.toBeChecked();
       });
 
+      test('a Buildkite grant counts until the owner removes it', async ({ msw, page }) => {
+        await prepare(msw);
+        let grant = {
+          id: 42,
+          crate: 'foo',
+          organization_id: '0184990a-477b-4fa8-9968-496074483cee',
+          pipeline_id: '0184990a-4782-42b5-afc1-16715b10b8ff',
+          step_key: 'release',
+          created_at: '2026-01-01T00:00:00Z',
+        };
+        msw.worker.use(
+          http.get('/api/v1/trusted_publishing/buildkite_configs', ({ request }) => {
+            let crate = new URL(request.url).searchParams.get('crate');
+            return HttpResponse.json({ buildkite_configs: crate === grant.crate ? [grant] : [] });
+          }),
+          http.delete('/api/v1/trusted_publishing/buildkite_configs/42', () => new HttpResponse(null, { status: 204 })),
+        );
+
+        await page.goto('/crates/foo/settings');
+        let row = page.locator('[data-test-buildkite-config="42"]');
+        await expect(row).toContainText('Buildkite');
+        await expect(row).toContainText(grant.organization_id);
+        await expect(row).toContainText(grant.pipeline_id);
+        await expect(row).toContainText(grant.step_key);
+        let checkbox = page.locator('[data-test-trustpub-only-checkbox] [data-test-checkbox]');
+        await expect(checkbox).not.toBeChecked();
+        await checkbox.check();
+        await expect(checkbox).toBeChecked();
+        await expect(page.locator('[data-test-trustpub-only-warning]')).not.toBeVisible();
+        await expect(page.locator('[data-test-no-config]')).not.toBeVisible();
+        await row.getByRole('button', { name: 'Remove' }).click();
+        await expect(row).not.toBeVisible();
+        await expect(page.locator('[data-test-no-config]')).toBeVisible();
+        await expect(page.locator('[data-test-trustpub-only-warning]')).toBeVisible();
+      });
+
       test('visible when GitLab configs exist', async ({ msw, page }) => {
         let { crate } = await prepare(msw);
 

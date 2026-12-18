@@ -42,8 +42,12 @@ fn exchange(claims: &Value) -> String {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn disabled_by_default() {
+    use crates_io_database::models::trustpub::NewBuildkiteConfig;
+    use crates_io_database::schema::trustpub_configs_buildkite as configs;
+    use diesel_async::RunQueryDsl;
+
     let (app, client, owner) = TestApp::full().with_user().await;
-    CrateBuilder::new("foo", owner.as_model().id)
+    let krate = CrateBuilder::new("foo", owner.as_model().id)
         .expect_build(&mut app.db_conn().await)
         .await;
     assert_eq!(
@@ -56,6 +60,28 @@ async fn disabled_by_default() {
     let response = client.post::<()>(TOKENS, exchange(&claims())).await;
     assert_eq!(response.status(), 400);
     assert!(response.text().contains("Unsupported JWT issuer"));
+
+    // Owners can still revoke a grant made before the provider was disabled.
+    let id = diesel::insert_into(configs::table)
+        .values(NewBuildkiteConfig {
+            crate_id: krate.id,
+            organization_id: ORG.parse().unwrap(),
+            pipeline_id: PIPELINE.parse().unwrap(),
+            step_key: "release".into(),
+        })
+        .returning(configs::id)
+        .get_result::<i64>(&mut app.db_conn().await)
+        .await
+        .unwrap();
+    let list = owner.get::<()>(&format!("{CONFIGS}?crate=foo")).await;
+    assert_eq!(list.json()["buildkite_configs"][0]["id"], id);
+    assert_eq!(
+        owner
+            .delete::<()>(&format!("{CONFIGS}/{id}"))
+            .await
+            .status(),
+        204
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -78,7 +104,7 @@ async fn owner_registration() {
     CrateBuilder::new("foo", owner.as_model().id)
         .expect_build(&mut app.db_conn().await)
         .await;
-    for step in ["", " ", "release\n"] {
+    for step in ["", " ", "release\n", ORG, &PIPELINE.to_uppercase()] {
         assert_eq!(
             owner.post::<()>(CONFIGS, registration(step)).await.status(),
             400

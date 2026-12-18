@@ -5,6 +5,11 @@ that has enabled it. They do not imply that crates.io has deployed it. Operators
 can add `buildkite` to the comma-separated `TRUSTPUB_PROVIDERS` list. Removing it
 blocks new registrations and exchanges. Owners can still list and delete entries.
 
+Apply the migration and deploy readers that understand Buildkite version
+attribution to every server and worker before enabling writes. Older readers
+cannot decode those versions, even after the provider is turned off. Deploy
+the list and delete endpoints before rolling out the updated crate Settings page.
+
 ## Register an existing crate
 
 Publish the first version with a regular API token. Choose a dedicated release
@@ -19,7 +24,9 @@ Copy the `id` fields from the Buildkite REST API responses for the
 [pipeline](https://buildkite.com/docs/apis/rest-api/pipelines). Verify both UUIDs
 before registering. Renaming is safe; after recreating a pipeline, delete the old
 entry and register the new UUID. Use the exact, case-sensitive step `key` (1–100
-ASCII letters, digits, underscores, colons or hyphens), not the label.
+ASCII letters, digits, underscores, colons or hyphens), not the label. Buildkite
+reserves UUID-shaped keys. Register via the API; review or remove grants in
+the crate's Settings page.
 
 As an individual owner with a verified email, use a crate-scoped API token with
 the `trusted-publishing` permission **outside CI**. Set `REGISTRY` to the enabled

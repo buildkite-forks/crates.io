@@ -19,6 +19,7 @@
   type Owner = components['schemas']['Owner'];
   type GitHubConfig = components['schemas']['GitHubConfig'];
   type GitLabConfig = components['schemas']['GitLabConfig'];
+  type BuildkiteConfig = components['schemas']['BuildkiteConfig'];
 
   let { data } = $props();
 
@@ -38,7 +39,8 @@
 
   let githubConfigs = $derived([...data.githubConfigs]);
   let gitlabConfigs = $derived([...data.gitlabConfigs]);
-  let hasConfigs = $derived(githubConfigs.length !== 0 || gitlabConfigs.length !== 0);
+  let buildkiteConfigs = $derived([...data.buildkiteConfigs]);
+  let hasConfigs = $derived(githubConfigs.length + gitlabConfigs.length + buildkiteConfigs.length > 0);
 
   let trustpubOnlyOverride = $state<boolean | undefined>();
   let trustpubOnly = $derived(trustpubOnlyOverride ?? data.crate.trustpub_only);
@@ -47,8 +49,7 @@
   // Captured once on page load to prevent the checkbox from disappearing
   // when unchecked within the same page visit.
   // svelte-ignore state_referenced_locally
-  let trustpubOnlyCheckboxWasVisible =
-    data.githubConfigs.length !== 0 || data.gitlabConfigs.length !== 0 || data.crate.trustpub_only;
+  let trustpubOnlyCheckboxWasVisible = hasConfigs || trustpubOnly;
   let showTrustpubOnlyCheckbox = $derived(hasConfigs || trustpubOnly || trustpubOnlyCheckboxWasVisible);
   let showTrustpubOnlyWarning = $derived(trustpubOnly && !hasConfigs);
 
@@ -127,12 +128,12 @@
     }
   }
 
-  async function removeConfig(config: GitHubConfig | GitLabConfig, type: 'github' | 'gitlab') {
+  async function removeConfig(
+    config: GitHubConfig | GitLabConfig | BuildkiteConfig,
+    type: 'github' | 'gitlab' | 'buildkite',
+  ) {
     try {
-      let path =
-        type === 'github'
-          ? ('/api/v1/trusted_publishing/github_configs/{id}' as const)
-          : ('/api/v1/trusted_publishing/gitlab_configs/{id}' as const);
+      let path = `/api/v1/trusted_publishing/${type}_configs/{id}` as const;
 
       let result = await client.DELETE(path, {
         params: { path: { id: config.id } },
@@ -145,8 +146,10 @@
 
       if (type === 'github') {
         githubConfigs = githubConfigs.filter(c => c.id !== config.id);
-      } else {
+      } else if (type === 'gitlab') {
         gitlabConfigs = gitlabConfigs.filter(c => c.id !== config.id);
+      } else {
+        buildkiteConfigs = buildkiteConfigs.filter(c => c.id !== config.id);
       }
 
       notifications.success('Trusted Publishing configuration removed successfully');
@@ -420,6 +423,30 @@
         </tr>
       {/each}
 
+      {#each buildkiteConfigs as config (config.id)}
+        <tr data-test-buildkite-config={config.id}>
+          <td>Buildkite</td>
+          <td class="details buildkite-details">
+            <strong>Organization ID:</strong>
+            {config.organization_id}<br />
+            <strong>Pipeline ID:</strong>
+            {config.pipeline_id}<br />
+            <strong>Step key:</strong>
+            {config.step_key}
+          </td>
+          <td class="actions">
+            <button
+              type="button"
+              class="button button--small"
+              data-test-remove-config-button
+              onclick={() => removeConfig(config, 'buildkite')}
+            >
+              Remove
+            </button>
+          </td>
+        </tr>
+      {/each}
+
       {#if !hasConfigs}
         <tr class="no-trustpub-config" data-test-no-config>
           <td colspan="3">No trusted publishers configured for this crate.</td>
@@ -523,6 +550,10 @@
       .owner-id {
         color: var(--main-color-light);
       }
+    }
+
+    .buildkite-details {
+      overflow-wrap: anywhere;
     }
 
     .actions {

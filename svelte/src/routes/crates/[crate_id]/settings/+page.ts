@@ -8,13 +8,23 @@ export async function load({ fetch, parent }) {
   let client = createClient({ fetch });
   let crateName = crate.name;
 
-  let [owners, githubConfigs, gitlabConfigs] = await Promise.all([
+  let [owners, githubConfigs, gitlabConfigs, buildkiteConfigs] = await Promise.all([
     ownersPromise,
     loadGitHubConfigs(client, crateName),
     loadGitLabConfigs(client, crateName),
+    loadBuildkiteConfigs(client, crateName),
   ]);
 
-  return { owners, githubConfigs, gitlabConfigs };
+  return { owners, githubConfigs, gitlabConfigs, buildkiteConfigs };
+}
+
+async function loadBuildkiteConfigs(client: ReturnType<typeof createClient>, crateName: string) {
+  let { buildkite_configs } = await loadApi(
+    client.GET('/api/v1/trusted_publishing/buildkite_configs', { params: { query: { crate: crateName } } }),
+    { message: 'Failed to load crate data' },
+  );
+
+  return buildkite_configs;
 }
 
 async function loadGitHubConfigs(client: ReturnType<typeof createClient>, crateName: string) {

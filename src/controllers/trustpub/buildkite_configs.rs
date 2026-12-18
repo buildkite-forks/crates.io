@@ -127,13 +127,14 @@ pub async fn create_trustpub_buildkite_config(
     let input = json.buildkite_config;
     if input.step_key.is_empty()
         || input.step_key.len() > 100
+        || (input.step_key.len() == 36 && uuid::Uuid::parse_str(&input.step_key).is_ok())
         || !input
             .step_key
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b':'))
     {
         return Err(bad_request(
-            "Expected a step key of 1–100 ASCII letters, digits, hyphens, underscores or colons",
+            "Expected a non-UUID step key of 1–100 ASCII letters, digits, hyphens, underscores or colons",
         ));
     }
     let mut conn = ctx.db_write().await?;
