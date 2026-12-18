@@ -93,6 +93,7 @@
   let trustpubPublisher = $derived.by(() => {
     if (trustpubProvider === 'github') return 'GitHub';
     if (trustpubProvider === 'gitlab') return 'GitLab';
+    if (trustpubProvider === 'buildkite') return 'Buildkite';
     return null;
   });
 

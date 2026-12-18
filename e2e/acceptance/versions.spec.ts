@@ -3,6 +3,25 @@ import { expect, test } from '@/e2e/helper';
 test.describe('Acceptance | crate versions page', { tag: '@acceptance' }, () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
 
+  test('shows Buildkite attribution without a job link', async ({ page, msw }) => {
+    let crate = await msw.db.crate.create({ name: 'nanomsg' });
+    await msw.db.version.create({
+      crate,
+      num: '1.0.0',
+      trustpub_data: {
+        provider: 'buildkite',
+        build_id: '019583d7-3737-4e38-af67-f7cc356bd580',
+        job_id: '0184990a-477b-4fa8-9968-496074483cef',
+        sha: 'abcdef1234567890',
+      },
+    });
+
+    await page.goto('/crates/nanomsg/versions');
+    let row = page.locator('[data-test-version="1.0.0"]');
+    await expect(row.getByText('via Buildkite', { exact: true })).toBeVisible();
+    await expect(row.getByRole('link', { name: /Buildkite/ })).toHaveCount(0);
+  });
+
   test('show versions sorted by date', async ({ page, msw, percy }) => {
     let trustpubData = {
       provider: 'github',
