@@ -2,6 +2,8 @@
 
 {% if config.type == "GitHub" %}
     {% set ci_provider = "GitHub Actions" %}
+{% elif config.type == "Buildkite" %}
+    {% set ci_provider = "Buildkite" %}
 {% elif config.type == "GitLab" %}
     {% set ci_provider = "GitLab CI" %}
 {% endif %}
@@ -20,6 +22,8 @@
 {%- if config.environment %} using the <code>{{ config.environment }}</code> environment
 {%- endif -%}
 .</p>
+{% elif config.type == "Buildkite" -%}
+<p>The removed configuration was for step <code>{{ config.step_key }}</code> in pipeline {{ config.pipeline_id }} (organization {{ config.organization_id }}).</p>
 {% elif config.type == "GitLab" -%}
 <p>The removed configuration was for the workflow file at <a href="https://gitlab.com/{{ config.namespace }}/{{ config.project }}/-/blob/HEAD/{{ config.workflow_filepath }}">https://gitlab.com/{{ config.namespace }}/{{ config.project }}/-/blob/HEAD/{{ config.workflow_filepath }}</a>
 {%- if config.environment %} using the <code>{{ config.environment }}</code> environment

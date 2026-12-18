@@ -1,11 +1,12 @@
 use crate::email::EmailMessage;
-use crates_io_database::models::trustpub::{GitHubConfig, GitLabConfig};
+use crates_io_database::models::trustpub::{BuildkiteConfig, GitHubConfig, GitLabConfig};
 use crates_io_database::models::{Crate, User};
 use minijinja::value::Serde;
 
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 #[serde(tag = "type")]
 pub enum ConfigType<'a> {
+    Buildkite(&'a BuildkiteConfig),
     GitHub(&'a GitHubConfig),
     GitLab(&'a GitLabConfig),
 }

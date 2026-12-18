@@ -21,6 +21,7 @@ mod readme;
 mod similar_names;
 mod tarball;
 mod timestamps;
+mod trustpub_buildkite;
 mod trustpub_github;
 mod trustpub_gitlab;
 mod validation;

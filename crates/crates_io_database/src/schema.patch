@@ -77,5 +77,5 @@
  diesel::joinable!(readme_renderings -> versions (version_id));
 +diesel::joinable!(recent_crate_downloads -> crates (crate_id));
  diesel::joinable!(reverse_dependencies -> versions (version_id));
+ diesel::joinable!(trustpub_configs_buildkite -> crates (crate_id));
  diesel::joinable!(trustpub_configs_github -> crates (crate_id));
- diesel::joinable!(trustpub_configs_gitlab -> crates (crate_id));

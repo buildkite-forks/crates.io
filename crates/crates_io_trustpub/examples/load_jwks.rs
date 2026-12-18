@@ -1,4 +1,5 @@
 use clap::{Parser, ValueEnum};
+use crates_io_trustpub::buildkite::BUILDKITE_ISSUER_URL;
 use crates_io_trustpub::github::GITHUB_ISSUER_URL;
 use crates_io_trustpub::gitlab::GITLAB_ISSUER_URL;
 use crates_io_trustpub::keystore::load_jwks::load_jwks;
@@ -6,6 +7,7 @@ use reqwest::Client;
 
 #[derive(Clone, Debug, ValueEnum)]
 enum Provider {
+    Buildkite,
     #[value(name = "github")]
     GitHub,
     #[value(name = "gitlab")]
@@ -15,6 +17,7 @@ enum Provider {
 impl Provider {
     fn issuer_url(&self) -> &'static str {
         match self {
+            Provider::Buildkite => BUILDKITE_ISSUER_URL,
             Provider::GitHub => GITHUB_ISSUER_URL,
             Provider::GitLab => GITLAB_ISSUER_URL,
         }

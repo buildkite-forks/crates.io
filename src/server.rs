@@ -12,6 +12,7 @@ use crate::storage::{Storage, StorageConfig};
 use axum::extract::{FromRef, FromRequestParts, State};
 use bon::Builder;
 use crates_io_github::GitHubClient;
+use crates_io_trustpub::buildkite::BUILDKITE_ISSUER_URL;
 use crates_io_trustpub::github::GITHUB_ISSUER_URL;
 use crates_io_trustpub::gitlab::GITLAB_ISSUER_URL;
 use crates_io_trustpub::keystore::{OidcKeyStore, RealOidcKeyStore};
@@ -99,7 +100,7 @@ impl<S: server_context_builder::State> ServerContextBuilder<S> {
     /// This method configures the OIDC key stores for the specified providers
     /// and expects a list of provider names as input.
     ///
-    /// Currently, "github" and "gitlab" are supported as providers.
+    /// Currently, "buildkite", "github" and "gitlab" are supported as providers.
     pub fn trustpub_providers(
         self,
         providers: &[String],
@@ -111,6 +112,10 @@ impl<S: server_context_builder::State> ServerContextBuilder<S> {
 
         for provider in providers {
             match provider.as_str() {
+                "buildkite" => {
+                    let key_store = RealOidcKeyStore::new(BUILDKITE_ISSUER_URL.into());
+                    key_stores.insert(BUILDKITE_ISSUER_URL.into(), Box::new(key_store));
+                }
                 "github" => {
                     let key_store = RealOidcKeyStore::new(GITHUB_ISSUER_URL.into());
                     key_stores.insert(GITHUB_ISSUER_URL.into(), Box::new(key_store));

@@ -1,9 +1,11 @@
+mod buildkite_config;
 mod data;
 mod github_config;
 mod gitlab_config;
 mod token;
 mod used_jti;
 
+pub use self::buildkite_config::{BuildkiteConfig, NewBuildkiteConfig};
 pub use self::data::TrustpubData;
 pub use self::github_config::{GitHubConfig, NewGitHubConfig};
 pub use self::gitlab_config::{GitLabConfig, NewGitLabConfig};

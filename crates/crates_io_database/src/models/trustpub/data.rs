@@ -30,6 +30,13 @@ pub enum TrustpubData {
         /// SHA of the commit
         sha: String,
     },
+    /// Public job attribution, without pipeline names or the JWT subject.
+    #[serde(rename = "buildkite")]
+    Buildkite {
+        build_id: uuid::Uuid,
+        job_id: uuid::Uuid,
+        sha: String,
+    },
 }
 
 impl ToSql<Jsonb, Pg> for TrustpubData {

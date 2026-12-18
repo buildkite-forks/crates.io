@@ -1,5 +1,25 @@
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+/// Buildkite job identity registered for an existing crate.
+#[derive(Debug, Deserialize, Serialize, utoipa::ToSchema)]
+pub struct NewBuildkiteConfig {
+    #[serde(rename = "crate")]
+    pub krate: String,
+    pub organization_id: Uuid,
+    pub pipeline_id: Uuid,
+    pub step_key: String,
+}
+
+/// Saved Buildkite trusted publisher.
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct BuildkiteConfig {
+    pub id: i64,
+    pub created_at: Timestamp,
+    #[serde(flatten)]
+    pub config: NewBuildkiteConfig,
+}
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 #[schema(as = GitHubConfig)]

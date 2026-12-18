@@ -98,6 +98,12 @@ impl BackgroundJob for SendPublishNotificationsJob {
                 ) => {
                     &format!(" by GitLab CI/CD (https://gitlab.com/{project_path}/-/jobs/{job_id})")
                 }
+                (
+                    _,
+                    Some(TrustpubData::Buildkite {
+                        build_id, job_id, ..
+                    }),
+                ) => &format!(" by Buildkite (build {build_id}, job {job_id})"),
                 _ => "",
             };
 

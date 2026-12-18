@@ -6,9 +6,12 @@ use crates_io_database::fns::lower;
 use crates_io_database::models::trustpub::{
     GitHubConfig, GitLabConfig, NewToken, NewUsedJti, TrustpubData,
 };
-use crates_io_database::schema::{trustpub_configs_github, trustpub_configs_gitlab};
+use crates_io_database::schema::{
+    trustpub_configs_buildkite, trustpub_configs_github, trustpub_configs_gitlab,
+};
 use crates_io_trustpub::JWT_LEEWAY;
 use crates_io_trustpub::access_token::AccessToken;
+use crates_io_trustpub::buildkite::{BUILDKITE_ISSUER_URL, BuildkiteClaims};
 use crates_io_trustpub::github::{GITHUB_ISSUER_URL, GitHubClaims};
 use crates_io_trustpub::gitlab::{GITLAB_ISSUER_URL, GitLabClaims};
 use crates_io_trustpub::keystore::OidcKey;
@@ -21,7 +24,7 @@ use jiff::{SignedDuration, Timestamp};
 use secrecy::ExposeSecret;
 use tracing::warn;
 
-/// Lifetime of access tokens issued by either Trusted Publishing provider.
+/// Lifetime of access tokens issued by all Trusted Publishing providers.
 const ACCESS_TOKEN_LIFETIME: SignedDuration = SignedDuration::from_mins(30);
 
 /// Exchange an OIDC token for a temporary access token.
@@ -71,6 +74,7 @@ pub async fn exchange_trustpub_token(
     };
 
     match unverified_issuer.as_str() {
+        BUILDKITE_ISSUER_URL => handle_buildkite_token(&ctx, &unverified_jwt, &key).await,
         GITHUB_ISSUER_URL => handle_github_token(&ctx, &unverified_jwt, &key).await,
         GITLAB_ISSUER_URL => handle_gitlab_token(&ctx, &unverified_jwt, &key).await,
         _ => Err(unsupported_issuer(&unverified_issuer)),
@@ -96,6 +100,43 @@ async fn insert_jti(conn: &mut AsyncPgConnection, jti: &str, exp: Timestamp) -> 
         }
         Err(err) => Err(err.into()),
     }
+}
+
+/// Match only the immutable identities registered by the owner and the exact release step.
+async fn handle_buildkite_token(
+    ctx: &ServerContext,
+    unverified_jwt: &str,
+    key: &OidcKey,
+) -> AppResult<Json<json::ExchangeResponse>> {
+    use trustpub_configs_buildkite as configs;
+
+    let claims = BuildkiteClaims::decode(unverified_jwt, &ctx.config.trustpub_audience, key)
+        .map_err(|_| bad_request("Failed to decode JWT"))?;
+
+    let mut conn = ctx.db_write().await?;
+    conn.transaction(async |conn| {
+        insert_jti(conn, &claims.jti, claims.exp).await?;
+        let crate_ids = configs::table
+            .filter(configs::organization_id.eq(claims.organization_id))
+            .filter(configs::pipeline_id.eq(claims.pipeline_id))
+            .filter(configs::step_key.eq(&claims.step_key))
+            .select(configs::crate_id)
+            .load::<i32>(conn)
+            .await?;
+        if crate_ids.is_empty() {
+            return Err(bad_request(
+                "No Trusted Publishing config found for this Buildkite step",
+            ));
+        }
+
+        let data = TrustpubData::Buildkite {
+            build_id: claims.build_id,
+            job_id: claims.job_id,
+            sha: claims.build_commit,
+        };
+        issue_token(conn, &crate_ids, data).await
+    })
+    .await
 }
 
 async fn handle_github_token(
@@ -228,25 +269,13 @@ async fn handle_github_token_inner(
         .map(|config| config.crate_id)
         .collect::<Vec<_>>();
 
-    let new_token = AccessToken::generate();
-
     let trustpub_data = TrustpubData::GitHub {
         repository: signed_claims.repository,
         run_id: signed_claims.run_id,
         sha: signed_claims.sha,
     };
 
-    let new_token_model = NewToken {
-        expires_at: jiff::Timestamp::now() + ACCESS_TOKEN_LIFETIME,
-        hashed_token: &new_token.sha256(),
-        crate_ids: &crate_ids,
-        trustpub_data: Some(&trustpub_data),
-    };
-
-    new_token_model.insert(conn).await?;
-
-    let token = new_token.finalize().expose_secret().into();
-    Ok(Json(json::ExchangeResponse { token }))
+    issue_token(conn, &crate_ids, trustpub_data).await
 }
 
 async fn handle_gitlab_token(
@@ -391,18 +420,26 @@ async fn handle_gitlab_token_inner(
         .map(|config| config.crate_id)
         .collect::<Vec<_>>();
 
-    let new_token = AccessToken::generate();
-
     let trustpub_data = TrustpubData::GitLab {
         project_path: signed_claims.project_path,
         job_id: signed_claims.job_id,
         sha: signed_claims.sha,
     };
 
+    issue_token(conn, &crate_ids, trustpub_data).await
+}
+
+/// Issue a publish-only credential in the transaction that consumed the JWT.
+async fn issue_token(
+    conn: &mut AsyncPgConnection,
+    crate_ids: &[i32],
+    trustpub_data: TrustpubData,
+) -> AppResult<Json<json::ExchangeResponse>> {
+    let new_token = AccessToken::generate();
     let new_token_model = NewToken {
         expires_at: jiff::Timestamp::now() + ACCESS_TOKEN_LIFETIME,
         hashed_token: &new_token.sha256(),
-        crate_ids: &crate_ids,
+        crate_ids,
         trustpub_data: Some(&trustpub_data),
     };
 

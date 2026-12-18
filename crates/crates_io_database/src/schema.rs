@@ -902,6 +902,27 @@ diesel::table! {
     use diesel::sql_types::*;
     use diesel_full_text_search::Tsvector;
 
+    /// Trusted Publisher configuration for Buildkite
+    trustpub_configs_buildkite (id) {
+        /// Unique identifier of the crate that this configuration is for
+        crate_id -> Int4,
+        /// Date and time when the configuration was created
+        created_at -> Timestamptz,
+        /// Unique identifier of the `trustpub_configs_buildkite` row
+        id -> Int8,
+        /// Buildkite organization UUID
+        organization_id -> Uuid,
+        /// Buildkite pipeline UUID
+        pipeline_id -> Uuid,
+        /// Exact key of the release step
+        step_key -> Varchar,
+    }
+}
+
+diesel::table! {
+    use diesel::sql_types::*;
+    use diesel_full_text_search::Tsvector;
+
     /// Trusted Publisher configuration for GitHub Actions
     trustpub_configs_github (id) {
         /// Unique identifier of the crate that this configuration is for
@@ -1297,6 +1318,7 @@ diesel::joinable!(publish_rate_overrides -> users (user_id));
 diesel::joinable!(readme_renderings -> versions (version_id));
 diesel::joinable!(recent_crate_downloads -> crates (crate_id));
 diesel::joinable!(reverse_dependencies -> versions (version_id));
+diesel::joinable!(trustpub_configs_buildkite -> crates (crate_id));
 diesel::joinable!(trustpub_configs_github -> crates (crate_id));
 diesel::joinable!(trustpub_configs_gitlab -> crates (crate_id));
 diesel::joinable!(version_downloads -> versions (version_id));
@@ -1335,6 +1357,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     reserved_usernames,
     reverse_dependencies,
     teams,
+    trustpub_configs_buildkite,
     trustpub_configs_github,
     trustpub_configs_gitlab,
     trustpub_tokens,

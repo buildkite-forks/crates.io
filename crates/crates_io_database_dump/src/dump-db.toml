@@ -218,6 +218,16 @@ name = "public"
 avatar = "public"
 org_id = "public"
 
+[trustpub_configs_buildkite]
+dependencies = ["crates"]
+[trustpub_configs_buildkite.columns]
+id = "private"
+created_at = "private"
+crate_id = "private"
+organization_id = "private"
+pipeline_id = "private"
+step_key = "private"
+
 [trustpub_configs_github]
 dependencies = ["crates"]
 [trustpub_configs_github.columns]

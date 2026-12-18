@@ -39,9 +39,15 @@ test('schema.ts is up to date', async () => {
 });
 
 test('trusted publishing data preserves provider-specific fields', () => {
+  type BuildkiteTrustpubData = Extract<TrustpubData, { provider: 'buildkite' }>;
   type GitHubTrustpubData = Extract<TrustpubData, { provider: 'github' }>;
   type GitLabTrustpubData = Extract<TrustpubData, { provider: 'gitlab' }>;
 
+  expectTypeOf<BuildkiteTrustpubData>().toMatchObjectType<{
+    build_id: string;
+    job_id: string;
+    sha: string;
+  }>();
   expectTypeOf<GitHubTrustpubData>().toMatchObjectType<{
     repository: string;
     run_id: string;

@@ -889,6 +889,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trusted_publishing/buildkite_configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a crate's Buildkite configurations, including when exchanges are disabled. */
+        get: operations["list_trustpub_buildkite_configs"];
+        put?: never;
+        /** Create a Trusted Publishing configuration for Buildkite. */
+        post: operations["create_trustpub_buildkite_config"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trusted_publishing/buildkite_configs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a Buildkite configuration without invalidating existing credentials. */
+        delete: operations["delete_trustpub_buildkite_config"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trusted_publishing/github_configs": {
         parameters: {
             query?: never;
@@ -1170,6 +1205,13 @@ export interface components {
              * @example https://github.com/ghost
              */
             url: string;
+        };
+        /** @description Saved Buildkite trusted publisher. */
+        BuildkiteConfig: components["schemas"]["NewBuildkiteConfig"] & {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            id: number;
         };
         Category: {
             /**
@@ -1552,6 +1594,15 @@ export interface components {
             /** @enum {string} */
             provider: "github";
         };
+        /** @description Buildkite job identity registered for an existing crate. */
+        NewBuildkiteConfig: {
+            crate: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** Format: uuid */
+            pipeline_id: string;
+            step_key: string;
+        };
         /** @description A user or team that owns a crate. */
         Owner: {
             /**
@@ -1724,6 +1775,14 @@ export interface components {
             /** @enum {string} */
             provider: "gitlab";
             /** @description SHA of the commit */
+            sha: string;
+        } | {
+            /** Format: uuid */
+            build_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** @enum {string} */
+            provider: "buildkite";
             sha: string;
         };
         User: {
@@ -4968,6 +5027,133 @@ export interface operations {
             };
         };
     };
+    list_trustpub_buildkite_configs: {
+        parameters: {
+            query: {
+                crate: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        buildkite_configs: components["schemas"]["BuildkiteConfig"][];
+                    };
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    create_trustpub_buildkite_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    buildkite_config: components["schemas"]["NewBuildkiteConfig"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        buildkite_config: components["schemas"]["BuildkiteConfig"];
+                    };
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_trustpub_buildkite_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the Trusted Publishing configuration */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
     list_trustpub_github_configs: {
         parameters: {
             query?: {
@@ -5631,3 +5817,6 @@ export const trustpubDataOneOf0ProviderValues: ReadonlyArray<Extract<FlattenedDe
 export const trustpubDataOneOf1ProviderValues: ReadonlyArray<Extract<FlattenedDeepRequired<components>["schemas"]["TrustpubData"], {
     provider: unknown;
 }>["provider"]> = ["gitlab"];
+export const trustpubDataOneOf2ProviderValues: ReadonlyArray<Extract<FlattenedDeepRequired<components>["schemas"]["TrustpubData"], {
+    provider: unknown;
+}>["provider"]> = ["buildkite"];

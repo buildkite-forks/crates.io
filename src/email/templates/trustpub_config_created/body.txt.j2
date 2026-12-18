@@ -2,6 +2,8 @@
 
 {% if saved_config.type == "GitHub" %}
     {% set ci_provider = "GitHub Actions" %}
+{% elif saved_config.type == "Buildkite" %}
+    {% set ci_provider = "Buildkite" %}
 {% elif saved_config.type == "GitLab" %}
     {% set ci_provider = "GitLab CI" %}
 {% endif %}
@@ -19,12 +21,15 @@ crates.io user {{ auth_user.username }} added a new "Trusted Publishing" configu
 This configuration allows the workflow file at https://github.com/{{ saved_config.repository_owner }}/{{ saved_config.repository_name }}/blob/HEAD/.github/workflows/{{ saved_config.workflow_filename }} to publish new versions of this crate.
 {%- if saved_config.environment %} The workflow must use the `{{ saved_config.environment }}` environment (https://github.com/{{ saved_config.repository_owner }}/{{ saved_config.repository_name }}/deployments/{{ saved_config.environment }}).
 {%- endif %}
+{% elif saved_config.type == "Buildkite" -%}
+Step `{{ saved_config.step_key }}` in pipeline {{ saved_config.pipeline_id }} (organization {{ saved_config.organization_id }}) can publish new versions of this crate.
+To remove this configuration, send an authenticated DELETE request to /api/v1/trusted_publishing/buildkite_configs/{{ saved_config.id }}.
 {% elif saved_config.type == "GitLab" -%}
 This configuration allows the workflow file at https://gitlab.com/{{ saved_config.namespace }}/{{ saved_config.project }}/-/blob/HEAD/{{ saved_config.workflow_filepath }} to publish new versions of this crate.
 {%- if saved_config.environment %} The workflow must use the `{{ saved_config.environment }}` environment.
 {%- endif %}
-{% endif %}
-If you did not make this change and you think it was made maliciously, you can remove the configuration from the crate via the "Settings" tab on the crate's page.
+{% endif %}{% if saved_config.type != "Buildkite" %}
+If you did not make this change and you think it was made maliciously, you can remove the configuration from the crate via the "Settings" tab on the crate's page.{% endif %}
 
 If you are unable to revert the change and need to do so, you can email help@crates.io for assistance.
 {% endblock %}
